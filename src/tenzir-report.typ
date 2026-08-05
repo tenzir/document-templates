@@ -160,6 +160,77 @@
 ]
 
 // ---------------------------------------------------------------------------
+// Data tables from external files
+// ---------------------------------------------------------------------------
+
+// Parse a column-width string into a Typst track size. Accepts "auto", a
+// fraction like "1.7fr", or an absolute length like "3.6cm"/"12pt"/"20mm".
+#let parse-len(v) = {
+  if type(v) == length or type(v) == fraction or v == auto { return v }
+  let s = str(v)
+  if s == "auto" { auto }
+  else if s.ends-with("fr") { float(s.slice(0, -2)) * 1fr }
+  else if s.ends-with("cm") { float(s.slice(0, -2)) * 1cm }
+  else if s.ends-with("mm") { float(s.slice(0, -2)) * 1mm }
+  else if s.ends-with("pt") { float(s.slice(0, -2)) * 1pt }
+  else { auto }
+}
+
+// Render a cell string, turning `backtick`-delimited spans into inline code so
+// data files can mix prose and identifiers (e.g. "`neo` (blocked)").
+#let render-cell(s) = {
+  let parts = str(s).split("`")
+  parts.enumerate().map(((i, p)) => {
+    if calc.rem(i, 2) == 1 { raw(p) } else { p }
+  }).join()
+}
+
+// Build a table from external data (typically `json("…")`). The data is a
+// dictionary:
+//
+//   {
+//     "columns": [
+//       {"header": "benchmark", "align": "left", "width": "3.6cm", "code": true},
+//       {"header": "Δ time", "align": "right"}
+//     ],
+//     "rows": [["parallel_cpu_bound", "-2.5%"], …]
+//   }
+//
+// Per-column options: `align` (left|center|right), `width` (see parse-len),
+// `code` (render the whole cell as inline code), and `nowrap` (keep the cell
+// on one line by using non-breaking spaces). Cell strings may also embed
+// `backtick` code spans regardless of `code`.
+#let data-table(data) = {
+  let cols = data.columns
+  let aligns = cols.map(c => {
+    let a = c.at("align", default: "left")
+    if a == "right" { right } else if a == "center" { center } else { left }
+  })
+  let widths = cols.map(c => parse-len(c.at("width", default: auto)))
+  let cells = ()
+  for row in data.rows {
+    for (i, cell) in row.enumerate() {
+      let c = cols.at(i)
+      cells.push(
+        if c.at("code", default: false) {
+          raw(str(cell))
+        } else if c.at("nowrap", default: false) {
+          render-cell(str(cell).replace(" ", "\u{00A0}"))
+        } else {
+          render-cell(cell)
+        }
+      )
+    }
+  }
+  table(
+    columns: widths,
+    align: (x, _) => aligns.at(x),
+    table.header(..cols.map(c => [#c.header])),
+    ..cells,
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Template
 // ---------------------------------------------------------------------------
 
