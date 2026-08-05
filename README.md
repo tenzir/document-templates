@@ -76,7 +76,8 @@ just watch examples/benchmark.typ
 | `kicker-text` | Monospaced eyebrow above the title. `none` to omit.       |
 | `authors`     | Array of author names.                                    |
 | `date`        | Free-form date or version string.                         |
-| `logo`        | Path to the cover logo. Defaults to the bundled wordmark. |
+| `theme`       | `"light"` (default) or `"dark"`. Both are first-class modes that share the palette and remap the semantic roles. |
+| `logo`        | Path to the cover logo. Defaults to the theme's wordmark (dark artwork on light, light artwork on dark). |
 
 Branded helpers exported alongside the template:
 

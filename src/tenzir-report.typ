@@ -35,29 +35,28 @@
     neutral-200: rgb("#F0F1F5"),
     neutral-100: rgb("#F7F8FA"),
     neutral-50: rgb("#FDFDFE"),
-    // Brand pair + status hues.
+    // Brand pair + status hues. 400-level hues step one level lighter to keep
+    // contrast on dark surfaces (see tokens.yml `dark:`).
     blue-600: rgb("#0043E0"),
     blue-500: rgb("#0A54FF"),
+    blue-400: rgb("#477EFF"),
     blue-300: rgb("#ADC6FF"),
     blue-200: rgb("#E0EAFF"),
     green-600: rgb("#1AB252"),
     green-500: rgb("#29E06C"),
+    green-400: rgb("#5EE891"),
     green-300: rgb("#B8F5CE"),
     green-200: rgb("#E4FBEC"),
     lightblue-600: rgb("#0096E0"),
+    lightblue-400: rgb("#47C2FF"),
     lightblue-200: rgb("#E0F5FF"),
     yellow-600: rgb("#D09611"),
+    yellow-400: rgb("#F1C255"),
     yellow-300: rgb("#F9E4B4"),
     yellow-200: rgb("#FEF6E1"),
     red-500: rgb("#FF0A33"),
+    red-400: rgb("#FF4766"),
     red-200: rgb("#FFE0E5"),
-  ),
-  // Semantic text roles (light mode), symmetric hierarchy.
-  text: (
-    emphasis: rgb("#0E1017"),   // neutral-800: headings, active text
-    body: rgb("#262E40"),       // neutral-700: paragraphs
-    secondary: rgb("#414B62"),  // neutral-600: supporting text
-    tertiary: rgb("#68738D"),   // neutral-500: captions
   ),
   // Type scale (design-system px, converted to pt), each with its paired
   // line height.
@@ -108,6 +107,64 @@
 )
 
 // ---------------------------------------------------------------------------
+// Themes — light and dark are both first-class modes that share the palette
+// above and remap the semantic roles onto it (see tokens.yml `dark:`). Each
+// theme resolves every mode-dependent decision the template and helpers need:
+// page background, the text hierarchy, hairlines, the code/inline well, the
+// quote rule, the cover logo, and the status-callout roles.
+// ---------------------------------------------------------------------------
+
+#let tz-themes = (
+  light: (
+    background: tz.color.neutral-50,
+    // Text hierarchy: emphasis (headings/active) → body → secondary → tertiary.
+    emphasis: tz.color.neutral-800,
+    body: tz.color.neutral-700,
+    secondary: tz.color.neutral-600,
+    tertiary: tz.color.neutral-500,
+    hairline: tz.color.neutral-200,   // footer/table/code borders
+    well: tz.color.neutral-100,       // inline + block code background
+    well-text: tz.color.neutral-700,
+    quote-rule: tz.color.blue-300,
+    logo: "../assets/logos/logo-dark.svg",  // dark artwork on light background
+    // Soft 200-level fill, 600-level rule, neutral-800 text.
+    callout: (
+      info: (fill: tz.color.lightblue-200, rule: tz.color.lightblue-600),
+      success: (fill: tz.color.green-200, rule: tz.color.green-600),
+      warning: (fill: tz.color.yellow-200, rule: tz.color.yellow-600),
+      danger: (fill: tz.color.red-200, rule: tz.color.red-500),
+      note: (fill: tz.color.neutral-100, rule: tz.color.neutral-400),
+    ),
+    callout-text: tz.color.neutral-800,
+  ),
+  dark: (
+    background: tz.color.neutral-800,
+    emphasis: tz.color.neutral-50,
+    body: tz.color.neutral-300,
+    secondary: tz.color.neutral-400,  // neutral-400 is the minimum grey on dark
+    tertiary: tz.color.neutral-400,
+    hairline: tz.color.neutral-700,
+    well: tz.color.neutral-700,
+    well-text: tz.color.neutral-300,
+    quote-rule: tz.color.blue-400,
+    logo: "../assets/logos/logo-light.svg",  // light artwork on dark background
+    // Flat neutral-700 well, status hue stepped to 400, neutral-50 text.
+    callout: (
+      info: (fill: tz.color.neutral-700, rule: tz.color.lightblue-400),
+      success: (fill: tz.color.neutral-700, rule: tz.color.green-400),
+      warning: (fill: tz.color.neutral-700, rule: tz.color.yellow-400),
+      danger: (fill: tz.color.neutral-700, rule: tz.color.red-400),
+      note: (fill: tz.color.neutral-700, rule: tz.color.neutral-400),
+    ),
+    callout-text: tz.color.neutral-50,
+  ),
+)
+
+// The active theme, set by `tenzir-report`. Helpers read it via `context` so
+// they adapt to the surrounding document without an explicit argument.
+#let tz-active = state("tz-active-theme", tz-themes.light)
+
+// ---------------------------------------------------------------------------
 // Branded helpers
 // ---------------------------------------------------------------------------
 
@@ -125,17 +182,11 @@
   tracking: 0.05em,
 )[#upper(body)]
 
-// Status callout — 300-level soft fill with neutral-800 text, plus a
-// left accent rule. `role` is one of: info, success, warning, danger, note.
-#let callout(body, role: "info", title: none) = {
-  let roles = (
-    info: (fill: tz.color.lightblue-200, rule: tz.color.lightblue-600),
-    success: (fill: tz.color.green-200, rule: tz.color.green-600),
-    warning: (fill: tz.color.yellow-200, rule: tz.color.yellow-600),
-    danger: (fill: tz.color.red-200, rule: tz.color.red-500),
-    note: (fill: tz.color.neutral-100, rule: tz.color.neutral-400),
-  )
-  let r = roles.at(role, default: roles.info)
+// Status callout — a soft status fill with a left accent rule, adapting to
+// the active theme. `role` is one of: info, success, warning, danger, note.
+#let callout(body, role: "info", title: none) = context {
+  let th = tz-active.get()
+  let r = th.callout.at(role, default: th.callout.info)
   block(
     width: 100%,
     fill: r.fill,
@@ -143,7 +194,7 @@
     radius: tz.radius.default,
     stroke: (left: 3pt + r.rule),
   )[
-    #set text(fill: tz.color.neutral-800, size: tz.size.sm)
+    #set text(fill: th.callout-text, size: tz.size.sm)
     #if title != none [
       #text(weight: tz.weight.semibold)[#title]
       #v(tz.space.s1)
@@ -153,11 +204,13 @@
 }
 
 // A key figure / stat with a gradient number and a muted label.
-#let stat(figure, label) = block[
-  #text(size: tz.size.xxxl, weight: tz.weight.semibold)[#gradient-text(figure)]
-  #v(-tz.space.s1)
-  #text(size: tz.size.xs, fill: tz.text.tertiary)[#label]
-]
+#let stat(figure, label) = context {
+  block[
+    #text(size: tz.size.xxxl, weight: tz.weight.semibold)[#gradient-text(figure)]
+    #v(-tz.space.s1)
+    #text(size: tz.size.xs, fill: tz-active.get().tertiary)[#label]
+  ]
+}
 
 // ---------------------------------------------------------------------------
 // Data tables from external files
@@ -240,20 +293,29 @@
   authors: (),
   date: none,
   kicker-text: "Technical Report",
+  // "light" or "dark". Both are strict, first-class modes that share one
+  // palette and remap the semantic roles (see tokens.yml `dark:`).
+  theme: "light",
   // Paths resolve relative to this template file. The bundled logos live one
-  // directory up, under assets/logos/. Override with your own artwork if
-  // needed (e.g. logo-light.svg for dark backgrounds).
-  logo: "../assets/logos/logo-dark.svg",
+  // directory up, under assets/logos/. Defaults to the theme's cover logo
+  // (dark artwork on light, light artwork on dark); override with your own.
+  logo: auto,
   body,
 ) = {
+  // Resolve the active theme and publish it so branded helpers adapt.
+  let th = tz-themes.at(theme, default: tz-themes.light)
+  tz-active.update(th)
+  let logo = if logo == auto { th.logo } else { logo }
+
   // Page + base type.
   set document(title: title, author: authors)
   set page(
     paper: "a4",
     margin: (x: 2.4cm, top: 2.6cm, bottom: 2.4cm),
+    fill: th.background,
     footer: context {
-      set text(size: tz.size.xs, fill: tz.text.tertiary, font: tz.font.sans)
-      line(length: 100%, stroke: 0.5pt + tz.color.neutral-200)
+      set text(size: tz.size.xs, fill: th.tertiary, font: tz.font.sans)
+      line(length: 100%, stroke: 0.5pt + th.hairline)
       v(tz.space.s2)
       grid(
         columns: (1fr, auto),
@@ -266,7 +328,7 @@
   set text(
     font: tz.font.sans,
     size: tz.size.base,
-    fill: tz.text.body,
+    fill: th.body,
     weight: tz.weight.regular,
     lang: "en",
   )
@@ -274,7 +336,7 @@
 
   // Headings: Inter semibold, neutral-800, with a kicker-like number.
   show heading: it => {
-    set text(fill: tz.text.emphasis, weight: tz.weight.semibold)
+    set text(fill: th.emphasis, weight: tz.weight.semibold)
     set par(justify: false)
     let sizes = (tz.size.xxl, tz.size.xl, tz.size.lg, tz.size.base)
     let s = sizes.at(calc.min(it.level, sizes.len()) - 1)
@@ -285,38 +347,38 @@
   }
 
   // Links: neutral body color with a persistent underline (print has no hover).
-  show link: it => text(fill: tz.text.body)[#underline(offset: 2pt, stroke: 0.5pt + tz.color.neutral-400)[#it]]
+  show link: it => text(fill: th.body)[#underline(offset: 2pt, stroke: 0.5pt + th.secondary)[#it]]
 
   // Inline code: muted well, tight radius. `highlight` (unlike `box`) keeps
   // the background while allowing the text to break across lines; zero-width
   // breaks after `_` and `/` let long identifiers wrap inside table cells.
   show raw.where(block: false): it => highlight(
-    fill: tz.color.neutral-100,
+    fill: th.well,
     radius: tz.radius.tight,
     extent: 2pt,
     top-edge: "ascender",
     bottom-edge: "descender",
-  )[#text(font: tz.font.mono, size: 0.9em, fill: tz.color.neutral-700)[#it.text.replace("_", "_\u{200B}").replace("/", "/\u{200B}")]]
+  )[#text(font: tz.font.mono, size: 0.9em, fill: th.well-text)[#it.text.replace("_", "_\u{200B}").replace("/", "/\u{200B}")]]
 
   // Code blocks: muted well with a hairline border.
   show raw.where(block: true): it => block(
     width: 100%,
-    fill: tz.color.neutral-100,
+    fill: th.well,
     inset: tz.space.s3,
     radius: tz.radius.default,
-    stroke: 0.5pt + tz.color.neutral-200,
-  )[#text(font: tz.font.mono, size: tz.size.sm, fill: tz.color.neutral-700)[#it]]
+    stroke: 0.5pt + th.hairline,
+  )[#text(font: tz.font.mono, size: tz.size.sm, fill: th.well-text)[#it]]
 
   // Tables: flat surfaces separated by hairline borders; header on a well.
   set table(
     stroke: (x, y) => (
-      bottom: 0.5pt + tz.color.neutral-200,
+      bottom: 0.5pt + th.hairline,
     ),
     inset: (x: tz.space.s3, y: tz.space.s2),
   )
   show table.cell.where(y: 0): it => text(
     weight: tz.weight.semibold,
-    fill: tz.text.emphasis,
+    fill: th.emphasis,
     size: tz.size.sm,
   )[#it]
   show table: set text(size: tz.size.xs, hyphenate: false)
@@ -324,8 +386,8 @@
   // Block quotes: blue-300 inline-start rule, italic, muted.
   show quote.where(block: true): it => block(
     inset: (left: tz.space.s4),
-    stroke: (left: 2pt + tz.color.blue-300),
-  )[#set text(style: "italic", fill: tz.text.secondary); #it.body]
+    stroke: (left: 2pt + th.quote-rule),
+  )[#set text(style: "italic", fill: th.secondary); #it.body]
 
   // --- Cover ---------------------------------------------------------------
   block[
@@ -339,13 +401,13 @@
   }
 
   par(justify: false, leading: 0.3em)[
-    #text(size: tz.size.xxxxl, weight: tz.weight.semibold, fill: tz.text.emphasis)[#title]
+    #text(size: tz.size.xxxxl, weight: tz.weight.semibold, fill: th.emphasis)[#title]
   ]
 
   if subtitle != none {
     v(tz.space.s3)
     par(justify: false)[
-      #text(size: tz.size.xl, fill: tz.text.secondary, weight: tz.weight.regular)[#subtitle]
+      #text(size: tz.size.xl, fill: th.secondary, weight: tz.weight.regular)[#subtitle]
     ]
   }
 
@@ -361,16 +423,16 @@
     ..(
       if authors.len() > 0 {
         (
-          text(size: tz.size.xs, fill: tz.text.tertiary)[Authors],
-          text(size: tz.size.sm, fill: tz.text.body)[#authors.join(", ")],
+          text(size: tz.size.xs, fill: th.tertiary)[Authors],
+          text(size: tz.size.sm, fill: th.body)[#authors.join(", ")],
         )
       } else { () }
     ),
     ..(
       if date != none {
         (
-          text(size: tz.size.xs, fill: tz.text.tertiary)[Date],
-          text(size: tz.size.sm, fill: tz.text.body)[#date],
+          text(size: tz.size.xs, fill: th.tertiary)[Date],
+          text(size: tz.size.sm, fill: th.body)[#date],
         )
       } else { () }
     ),
