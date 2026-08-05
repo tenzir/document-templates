@@ -1,0 +1,5 @@
+# Compiled output
+*.pdf
+
+# Editor/OS noise
+.DS_Store

@@ -1,0 +1,12 @@
+[package]
+name = "tenzir-report"
+version = "0.1.0"
+entrypoint = "src/tenzir-report.typ"
+authors = ["Tenzir <engineering@tenzir.com>"]
+license = "BSD-3-Clause"
+description = "Typst report template in the Tenzir design system style."
+homepage = "https://github.com/tenzir/doc-templates"
+repository = "https://github.com/tenzir/doc-templates"
+keywords = ["tenzir", "report", "template", "brand", "design-system"]
+categories = ["report"]
+exclude = ["examples", "assets/logos/*-light.svg"]
