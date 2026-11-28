@@ -99,5 +99,7 @@ License 1.1. See [`fonts/README.md`](fonts/README.md).
 
 ## License
 
-The templates and assets are licensed under [BSD-3-Clause](LICENSE). The bundled
-fonts carry their own OFL-1.1 license.
+The templates and assets are licensed under the [Apache License, Version
+2.0](LICENSE) (see also [NOTICE](NOTICE)). The bundled fonts in
+[`fonts/`](fonts/) remain under the SIL Open Font License 1.1
+([`fonts/OFL.txt`](fonts/OFL.txt)).
